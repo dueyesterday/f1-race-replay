@@ -93,29 +93,69 @@ To get started with this project locally, you can follow these steps:
 1. **Clone the Repository:**
    ```bash
    git clone https://github.com/IAmTomShaw/f1-race-replay
-    cd f1-race-replay
-    ```
-2. **Create a Virtual Environment:**
-    This process differs based on your operating system.
-    - On macOS/Linux:
-      ```bash
-      python3 -m venv venv
-      source venv/bin/activate
-      ```
-    - On Windows:
-      ```bash
-      python -m venv venv
-      .\venv\Scripts\activate
-      ```
-3. **Install Dependencies:**
-    ```bash
-    pip install -r requirements.txt
-    ```
+   cd f1-race-replay
+   ```
 
-4. **Run the Application:**
-    You can now run the application using the instructions in the Usage section below.
+2. **Create a Virtual Environment:**
+
+   On Debian/Ubuntu, install `python3-venv` first if you haven't already:
+   ```bash
+   sudo apt install python3.12-venv
+   ```
+
+   Then create and activate the environment:
+   - On macOS/Linux:
+     ```bash
+     python3 -m venv venv
+     source venv/bin/activate
+     ```
+   - On Windows:
+     ```bash
+     python -m venv venv
+     .\venv\Scripts\activate
+     ```
+
+3. **Install Python Dependencies:**
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. **Install Frontend Dependencies** (web app only):
+   ```bash
+   cd frontend && npm install && cd ..
+   ```
+
+5. **Run the Application:**
+   You can now run the application using the instructions in the Usage section below.
 
 ## Usage
+
+### Web App (recommended)
+
+Start the web server:
+```bash
+./start.sh
+```
+
+Then open [http://localhost:8000](http://localhost:8000) in your browser. Select a year, race, and session type — the app will load the telemetry and open the replay automatically.
+
+For development with hot-reload, run the backend and frontend separately:
+```bash
+# Terminal 1 — backend
+python server.py --dev
+
+# Terminal 2 — frontend (hot-reload at http://localhost:5173)
+cd frontend && npm run dev
+```
+
+To rebuild the frontend after making changes:
+```bash
+cd frontend && npm run build
+```
+
+---
+
+### Desktop App (legacy)
 
 **DEFAULT GUI MENU:** To use the new GUI menu system, you can simply run:
 ```bash

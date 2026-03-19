@@ -1,0 +1,59 @@
+.session-banner {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: stretch;
+  background: var(--surface);
+  border-bottom: 3px solid var(--accent);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.banner-event {
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text);
+  padding: 10px 20px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+}
+
+.banner-lap {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 10px 16px;
+  border-right: 1px solid var(--border);
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+}
+
+.banner-time {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dim);
+  padding: 10px 16px;
+  border-right: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1.5px;
+  display: flex;
+  align-items: center;
+}
+
+.banner-status {
+  font-weight: 900;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+}

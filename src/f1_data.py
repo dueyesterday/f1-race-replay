@@ -79,7 +79,7 @@ def _process_single_driver(args):
         gear_lap = lap_tel["nGear"].to_numpy()
         drs_lap = lap_tel["DRS"].to_numpy()
         throttle_lap = lap_tel["Throttle"].to_numpy()
-        brake_lap = lap_tel["Brake"].to_numpy().astype(float)
+        brake_lap = lap_tel["Brake"].to_numpy().astype(float) * 100.0
 
         # race distance = distance before this lap + distance within this lap
         race_d_lap = total_dist_so_far + d_lap
@@ -596,6 +596,22 @@ def get_race_telemetry(session, session_type="R"):
     if global_t_min is None or global_t_max is None:
         raise ValueError("No valid telemetry data found for any driver")
 
+    # 1.5. Snap global_t_min to the actual race start (first green flag).
+    # Without this, the timeline begins during the formation lap and cars appear
+    # scattered around the circuit at t=0 instead of lined up on the grid.
+    try:
+        ts = session.track_status
+        green_times = ts[ts["Status"] == "1"]["Time"].dt.total_seconds()
+        if len(green_times) > 0:
+            race_start_t = float(green_times.min())
+            # Begin 2 s before lights out so the standing-start is visible
+            adjusted = race_start_t - 2.0
+            if adjusted > global_t_min:
+                global_t_min = adjusted
+                print(f"[data] Race start at {race_start_t:.1f}s → timeline begins at {global_t_min:.1f}s")
+    except Exception as e:
+        print(f"[data] Could not detect race start from track status: {e}")
+
     # 2. Create a timeline (start from zero)
     timeline = np.arange(global_t_min, global_t_max, DT) - global_t_min
 
@@ -724,6 +740,30 @@ def get_race_telemetry(session, session_type="R"):
         except Exception as e:
             print(f"Weather data could not be processed: {e}")
 
+    # 4.2. Load grid positions for race start fallback.
+    # During the first few seconds before cars have spread out, the sort-by-rel_dist
+    # can give garbage results (some drivers' telemetry starts slightly later than
+    # others, np.interp clamps to 0, they sink to the bottom). Grid positions are
+    # a reliable fallback until the field has actually separated.
+    grid_positions = {}  # code -> int grid position (1-based)
+    try:
+        results_df = session.results.copy()
+        code_to_num = {v: str(k) for k, v in driver_codes.items()}
+        for code in resampled_data:
+            driver_num = code_to_num.get(code)
+            grid_pos = None
+            try:
+                row = results_df[results_df["DriverNumber"].astype(str) == str(driver_num)]
+                if len(row) > 0:
+                    gp = row["GridPosition"].iloc[0]
+                    if pd.notna(gp) and int(gp) > 0:
+                        grid_pos = int(gp)
+            except Exception:
+                pass
+            grid_positions[code] = grid_pos
+    except Exception as e:
+        print(f"Warning: Could not load grid positions: {e}")
+
     # 5. Build the frames + LIVE LEADERBOARD
     frames = []
     num_frames = len(timeline)
@@ -758,11 +798,17 @@ def get_race_telemetry(session, session_type="R"):
             continue
 
         # 5b. Sort by race distance to get POSITIONS (1–20)
-        # Leader = largest race distance covered
-        snapshot.sort(key=lambda r: (r.get("lap", 0), r["dist"]), reverse=True)
+        # Use rel_dist (0-1) as tiebreaker within the same lap — more stable than abs distance
+        snapshot.sort(key=lambda r: (r.get("lap", 0), r["rel_dist"]), reverse=True)
 
         leader = snapshot[0]
         leader_lap = leader["lap"]
+
+        # When the leader hasn't crossed 5% of the circuit yet, cars are still
+        # bunched at the start line and some drivers' telemetry may not have begun
+        # (np.interp clamps to 0, sinking them to the bottom). Use grid positions
+        # for everyone until the field has actually spread out.
+        use_grid = leader["rel_dist"] < 0.05 and bool(grid_positions)
 
         # TODO: This 5c. step seems futile currently as we are not using gaps anywhere, and it doesn't even comput the gaps. I think I left this in when removing the "gaps" feature that was half-finished during the initial development.
 
@@ -771,7 +817,10 @@ def get_race_telemetry(session, session_type="R"):
 
         for idx, car in enumerate(snapshot):
             code = car["code"]
-            position = idx + 1
+            if use_grid:
+                position = grid_positions.get(code) or (idx + 1)
+            else:
+                position = idx + 1
 
             # include speed, gear, drs_active in frame driver dict
             frame_data[code] = {

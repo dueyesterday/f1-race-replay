@@ -1,0 +1,23 @@
+.tel-chart-panel {
+  position: absolute;
+  bottom: 50px;
+  left: 0;
+  width: 310px;
+  background: rgba(21, 21, 30, 0.95);
+  border-right: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+  padding: 10px 12px;
+  pointer-events: all;
+}
+
+.tel-chart-title {
+  font-size: 10px;
+  color: var(--dim);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.tel-chart-container .uplot { background: transparent !important; }
+.uplot .u-legend { font-size: 10px; background: transparent; }
